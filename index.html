@@ -218,7 +218,7 @@ document.getElementById("date-form").addEventListener("submit", async (e) => {
   };
   if (email) {
     try {
-      await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(email), {
+      await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(email), { signal: AbortSignal.timeout(6000),
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify(data)
