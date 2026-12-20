@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Will You Be My Valentine? 💖</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#e31b6d;--secondary:#ff99ac;--accent:#fff0f3;--glass:rgba(255,255,255,.08);--border:rgba(255,255,255,.18)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Poppins',sans-serif;background:linear-gradient(135deg,#2e001f 0%,#680026 100%);min-height:100vh;overflow:hidden;display:flex;justify-content:center;align-items:center;color:#fff;text-align:center}
+#hearts{position:fixed;inset:0;z-index:0;pointer-events:none}
+.screen{position:relative;z-index:1;display:none;max-width:640px;width:92%;padding:2.2rem;background:var(--glass);border:1px solid var(--border);border-radius:24px;backdrop-filter:blur(12px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.screen.active{display:block;animation:fade .6s ease}
+@keyframes fade{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+h1,h2{font-family:'Dancing Script',cursive;font-size:3rem;margin-bottom:1rem;color:var(--accent)}
+p{line-height:1.7;margin-bottom:1.2rem;font-weight:300}
+.btn{background:var(--primary);color:#fff;border:none;padding:.9rem 2rem;border-radius:999px;font-size:1.05rem;font-family:inherit;cursor:pointer;margin:.4rem;transition:transform .2s,background .2s}
+.btn:hover{transform:scale(1.06);background:#ff2e7e}
+.btn.secondary{background:transparent;border:1px solid var(--secondary)}
+#letter-text{white-space:pre-wrap;text-align:left;min-height:180px;font-size:1.05rem}
+#game-area{position:relative;height:300px;border:1px dashed var(--border);border-radius:16px;overflow:hidden;margin-bottom:1rem}
+.game-heart{position:absolute;font-size:2.2rem;cursor:pointer;user-select:none;transition:transform .15s}
+.game-heart:hover{transform:scale(1.25)}
+img.gif{max-width:280px;width:80%;border-radius:16px;margin-bottom:1rem}
+input,select{width:100%;padding:.8rem;border-radius:10px;border:1px solid var(--border);background:rgba(0,0,0,.25);color:#fff;font-family:inherit;margin-bottom:.9rem}
+input::placeholder{color:#f3c6d3}
+label{display:block;text-align:left;margin-bottom:.3rem;font-size:.9rem;color:var(--accent)}
+#customize-btn{position:fixed;top:16px;right:16px;z-index:5;background:rgba(255,255,255,.12);color:#fff;border:1px solid var(--border);padding:.55rem 1.1rem;border-radius:999px;cursor:pointer;font-family:inherit}
+#customize-btn:hover{background:rgba(255,255,255,.25)}
+#customize-panel{position:fixed;inset:0;z-index:6;display:none;justify-content:center;align-items:center;background:rgba(0,0,0,.6);padding:1rem}
+#customize-panel.open{display:flex}
+.panel-card{background:#3d0a2a;border:1px solid var(--border);border-radius:20px;padding:2rem;max-width:440px;width:100%}
+.panel-card h2{font-size:2.2rem}
+#share-link{word-break:break-all;font-size:.85rem;background:rgba(0,0,0,.3);padding:.7rem;border-radius:10px;display:none;margin-bottom:.8rem}
+.small{font-size:.85rem;opacity:.85}
+</style>
+</head>
+<body>
+<canvas id="hearts"></canvas>
+<button id="customize-btn" type="button">✏️ Customize</button>
+
+<div id="customize-panel" role="dialog" aria-modal="true" aria-labelledby="customize-title">
+  <div class="panel-card">
+    <h2 id="customize-title">Make it yours 💌</h2>
+    <p class="small">Enter names (and optionally your email for the date reply), then copy your personal shareable link — the names and email are encoded in the link, not readable in it.</p>
+    <label for="custom-name">Their name</label>
+    <input id="custom-name" type="text" placeholder="TheirName" maxlength="60">
+    <label for="custom-from">Your name</label>
+    <input id="custom-from" type="text" placeholder="YourName" maxlength="60">
+    <label for="custom-email">Your email (optional, for the date reply)</label>
+    <input id="custom-email" type="email" placeholder="you@example.com" maxlength="120">
+    <div id="share-link"></div>
+    <button class="btn" id="make-link" type="button">Create my link</button>
+    <button class="btn secondary" id="copy-link" type="button" style="display:none">Copy link</button>
+    <button class="btn secondary" id="close-panel" type="button">Close</button>
+  </div>
+</div>
+
+<section class="screen active" id="screen-1">
+  <h1 id="greeting">Hey Beautiful! 💖</h1>
+  <p>I made something special for you...</p>
+  <button class="btn" onclick="nextScreen(2)">Start the Surprise ✨</button>
+</section>
+
+<section class="screen" id="screen-2">
+  <h2>A Letter For You 💌</h2>
+  <p id="letter-text"></p>
+  <button class="btn" id="letter-btn" style="display:none" onclick="nextScreen(3)">Open My Heart ❤️</button>
+</section>
+
+<section class="screen" id="screen-3">
+  <h2>Catch My Heart! 💘</h2>
+  <p>Catch 10 hearts to unlock a question... <span id="score">Hearts caught: 0/10</span></p>
+  <div id="game-area"></div>
+</section>
+
+<section class="screen" id="screen-4">
+  <h2 id="proposal-title">Will You Be My Valentine?</h2>
+  <img class="gif" src="https://media.tenor.com/gUiu1zyxfzYAAAAi/bear-kiss-bear-kisses.gif" alt="Cute bears">
+  <div>
+    <button class="btn" onclick="sayYes()">Yes! 💖</button>
+    <button class="btn secondary" id="no-btn" onclick="sayNo()">No</button>
+  </div>
+</section>
+
+<section class="screen" id="screen-5">
+  <h2>Yay!!! I Knew You'd Say Yes!!! 🎉🥰</h2>
+  <img class="gif" src="https://media.tenor.com/2roX3uxz_68AAAAi/peach-and-goma-peach-goma.gif" alt="Celebration">
+  <form id="date-form">
+    <p>Let's plan our date:</p>
+    <label for="date-input">Pick a date</label>
+    <input type="date" id="date-input" required>
+    <label for="food-select">What should we eat?</label>
+    <select id="food-select">
+      <option>Pizza 🍕</option><option>Sushi 🍣</option><option>Burgers 🍔</option>
+      <option>Pasta 🍝</option><option>Tacos 🌮</option><option>Steak 🥩</option><option>Other</option>
+    </select>
+    <label for="activity-input">Any activity in mind?</label>
+    <input type="text" id="activity-input" placeholder="e.g. a walk, a movie...">
+    <button class="btn" type="submit">Send to My Love 💌</button>
+  </form>
+  <p id="success-msg" style="display:none">Can't wait for our date! 💖</p>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script>
+/* ============================================================
+   CONFIGURATION — edit these defaults if you fork this page,
+   or personalize without editing code: the Customize panel
+   generates an encoded link like ?c=x7k2p9... (names/email are
+   not readable in the URL). Plain parameters also work:
+   ?name=TheirName&from=YourName&email=you@example.com
+   ============================================================ */
+const CONFIG = {
+  recipientName: "Beautiful",   // default greeting name
+  senderName: "",              // your name (signature); empty = no signature
+  email: "",                   // where the date reply is sent; empty = no email
+  letter: "Dearest {name},\n\nFrom the moment I met you, my world has been brighter. Your smile is my favorite sight, and your laughter is my favorite sound.\n\nI cherish every moment we share, and I want to create a million more memories with you.\n\nSo, I have a very important question..."
+};
+
+/* Opaque customization code: name/from/email are encoded, not
+   readable in the URL (encoding/obfuscation, not encryption). */
+const CODE_KEY = "vlntn-2026";
+function decodeCustomization(code) {
+  try {
+    const bin = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
+    const bytes = [...bin].map(ch => ch.charCodeAt(0)).slice(2);
+    const key = [...CODE_KEY].map(ch => ch.charCodeAt(0));
+    const json = new TextDecoder().decode(new Uint8Array(bytes.map((b, i) => b ^ key[i % key.length])));
+    const a = JSON.parse(json);
+    return { name: a[0] || "", from: a[1] || "", email: a[2] || "" };
+  } catch (e) { return {}; }
+}
+function encodeCustomization(name, from, mail) {
+  const key = [...CODE_KEY].map(ch => ch.charCodeAt(0));
+  const data = [...new TextEncoder().encode(JSON.stringify([name, from, mail]))]
+    .map((b, i) => b ^ key[i % key.length]);
+  const bytes = [Math.floor(Math.random() * 256), Math.floor(Math.random() * 256), ...data];
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+const params = new URLSearchParams(location.search);
+const clean = (v, max) => (v || "").trim().slice(0, max);
+const coded = decodeCustomization(params.get("c") || "");
+const recipient = clean(coded.name || params.get("name"), 60) || CONFIG.recipientName;
+const sender = clean(coded.from || params.get("from"), 60) || CONFIG.senderName;
+const email = clean(coded.email || params.get("email"), 120) || CONFIG.email;
+
+/* Personalize greeting, letter and signature (textContent = safe from HTML injection) */
+document.getElementById("greeting").textContent = "Hey " + recipient + "! 💖";
+if (recipient !== CONFIG.recipientName) document.title = "For " + recipient + " 💖";
+let letterText = CONFIG.letter.replaceAll("{name}", recipient);
+if (sender) letterText += "\n\n— " + sender;
+
+/* Screen navigation + typewriter letter */
+let letterStarted = false;
+function nextScreen(n) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById("screen-" + n).classList.add("active");
+  if (n === 2 && !letterStarted) { letterStarted = true; typeLetter(); }
+  if (n === 3) startGame();
+}
+function typeLetter() {
+  const el = document.getElementById("letter-text");
+  let i = 0;
+  const timer = setInterval(() => {
+    el.textContent = letterText.slice(0, ++i);
+    if (i >= letterText.length) { clearInterval(timer); document.getElementById("letter-btn").style.display = "inline-block"; }
+  }, 28);
+}
+
+/* Catch-the-hearts game */
+let caught = 0, gameTimer = null;
+function startGame() {
+  const area = document.getElementById("game-area");
+  area.innerHTML = ""; caught = 0; updateScore();
+  clearInterval(gameTimer);
+  gameTimer = setInterval(spawnHeart, 650); spawnHeart();
+}
+function updateScore() { document.getElementById("score").textContent = "Hearts caught: " + caught + "/10"; }
+function spawnHeart() {
+  const area = document.getElementById("game-area");
+  const heart = document.createElement("span");
+  heart.className = "game-heart"; heart.textContent = "❤️";
+  heart.style.left = Math.random() * 88 + "%";
+  heart.style.top = Math.random() * 82 + "%";
+  heart.onclick = () => {
+    heart.remove(); caught++; updateScore();
+    if (caught >= 10) { clearInterval(gameTimer); nextScreen(4); }
+  };
+  area.appendChild(heart);
+  setTimeout(() => heart.remove(), 2200);
+}
+
+/* Proposal */
+const noMessages = ["Nope!","Are you sure?","Really sure?","Think again!","Last chance!","Surely not?","You might regret this!","Give it another thought!","Are you absolutely certain?","This could be a mistake!","Have a heart!","Don't be so cold!","Change of heart?","Wouldn't you reconsider?","Is that your final answer?","You're breaking my heart ;("];
+let noClicks = 0;
+function sayNo() {
+  const btn = document.getElementById("no-btn");
+  btn.textContent = noMessages[Math.min(noClicks, noMessages.length - 1)];
+  noClicks++;
+  btn.style.transform = "scale(" + Math.max(0.3, 1 - noClicks * 0.1) + ")";
+}
+function sayYes() {
+  nextScreen(5);
+  confetti({ particleCount: 180, spread: 90, origin: { y: 0.6 } });
+}
+
+/* Date form: emails the reply via formsubmit.co if an email is set */
+document.getElementById("date-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = {
+    date: document.getElementById("date-input").value,
+    food: document.getElementById("food-select").value,
+    activity: document.getElementById("activity-input").value,
+    _subject: "Valentine Date Response! 💖"
+  };
+  if (email) {
+    try {
+      await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(email), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(data)
+      });
+    } catch (err) { /* still show the success message */ }
+  }
+  document.getElementById("date-form").style.display = "none";
+  document.getElementById("success-msg").style.display = "block";
+  confetti({ particleCount: 120, spread: 70, origin: { y: 0.7 } });
+});
+
+/* Customize panel: build a shareable link with the data encoded in ?c= */
+const panel = document.getElementById("customize-panel");
+document.getElementById("customize-btn").onclick = () => panel.classList.add("open");
+document.getElementById("close-panel").onclick = () => panel.classList.remove("open");
+panel.addEventListener("click", (e) => { if (e.target === panel) panel.classList.remove("open"); });
+let shareUrl = "";
+document.getElementById("make-link").onclick = () => {
+  const n = clean(document.getElementById("custom-name").value, 60);
+  const f = clean(document.getElementById("custom-from").value, 60);
+  const m = clean(document.getElementById("custom-email").value, 120);
+  shareUrl = location.origin + location.pathname + "?c=" + encodeCustomization(n, f, m);
+  const box = document.getElementById("share-link");
+  box.textContent = shareUrl; box.style.display = "block";
+  document.getElementById("copy-link").style.display = "inline-block";
+};
+document.getElementById("copy-link").onclick = async (e) => {
+  try { await navigator.clipboard.writeText(shareUrl); e.target.textContent = "Copied! 💖"; }
+  catch (err) { e.target.textContent = "Copy the link above"; }
+};
+
+/* Falling hearts background */
+const canvas = document.getElementById("hearts"), ctx = canvas.getContext("2d");
+let hearts = [];
+function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+addEventListener("resize", resize); resize();
+for (let i = 0; i < 40; i++) hearts.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, s: 10 + Math.random() * 18, v: .4 + Math.random() * 1.1, o: .25 + Math.random() * .55 });
+(function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  hearts.forEach(h => {
+    ctx.globalAlpha = h.o; ctx.font = h.s + "px serif";
+    ctx.fillText("💗", h.x, h.y);
+    h.y += h.v; if (h.y > canvas.height + 30) { h.y = -30; h.x = Math.random() * canvas.width; }
+  });
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
